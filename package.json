@@ -1,0 +1,15 @@
+{
+  "name": "compounding-dashboard",
+  "version": "1.0.0",
+  "description": "每日複利 · 個人儀表板(前後端分離。本機:Node 後端 + 檔案儲存;Vercel:Serverless Functions + Upstash Redis)",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.34.3"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
