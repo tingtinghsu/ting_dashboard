@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日複利 · 個人儀表板</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div>
+    <div class="hi">每日複利 Daily Compounding</div>
+    <h1 id="greeting">你好, 森林小動物有限公司</h1>
+    <div class="date" id="dateline"></div>
+  </div>
+  <div class="streak">
+    <div class="flame">🌳</div>
+    <div>
+      <div class="num" id="streakNum">0</div>
+      <div class="lab">連續打卡天數</div>
+    </div>
+  </div>
+</header>
+
+<div class="countdown" id="countdown"></div>
+
+<div class="grid">
+  <!-- LEFT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <!-- Pomodoro -->
+    <div class="card pomo work" id="pomoCard">
+      <h2>🍅 番茄鐘<span class="tag" id="pomoTaskTag">專注</span></h2>
+      <div class="phase" id="phaseLbl">專注時段</div>
+      <div class="ring-wrap">
+        <svg width="230" height="230" viewBox="0 0 230 230">
+          <circle class="ring-bg" cx="115" cy="115" r="100"></circle>
+          <circle class="ring-fg" id="ring" cx="115" cy="115" r="100"></circle>
+        </svg>
+        <div class="ring-center">
+          <div class="time" id="timeDisp">25:00</div>
+          <div class="roundlbl" id="roundLbl">第 1 個番茄鐘 · 25 分</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn-primary" id="startBtn">開始</button>
+        <button class="btn-ghost" id="skipBtn">跳過</button>
+        <button class="btn-ghost" id="resetBtn">重設</button>
+      </div>
+      <div class="pomo-meta">
+        <div><b id="todayPomo">0</b>今日完成</div>
+        <div><b id="focusMin">0</b>專注分鐘</div>
+      </div>
+      <div class="cycle-hint">節奏:第 1 顆 25 分 / 休 5 分 → 第 2 顆 20 分 / 休 10 分 → 交替循環</div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card">
+      <h2>📅 今日時間軸<span class="tag" id="blkProgress">0 / 7</span></h2>
+      <button class="swap-btn" id="swapBtn">🔄 對調 公司事務 ⇄ 準備諮商所(上午想讀書時)</button>
+      <div class="tl" id="timeline"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <!-- Budget -->
+    <div class="card">
+      <h2>⚖️ 時間預算 vs 目標<span class="tag">點類別輸入實際時間</span></h2>
+      <div class="bud" id="budget"></div>
+    </div>
+
+    <!-- Check-in -->
+    <div class="card">
+      <h2>✅ 今日四方向 Check-in</h2>
+      <div class="dirs" id="dirs"></div>
+      <textarea id="reflection" placeholder="今天的一句反思…(只要四個方向都前進一點,這天就有複利)"></textarea>
+      <div class="save-row">
+        <button class="btn-primary" id="saveBtn">儲存今日 Check-in</button>
+        <span class="saved-msg" id="savedMsg">已儲存 ✓</span>
+      </div>
+      <div class="compounding" id="compounding"></div>
+    </div>
+  </div>
+
+  <!-- History full width -->
+  <div class="card full">
+    <h2>📈 時間軌跡<span class="tag" id="histTag">每日投入的時間</span>
+      <span class="hview" id="hview" style="margin-left:12px">
+        <button data-v="14">14 天</button>
+        <button data-v="30">近一月</button>
+        <button data-v="180">近半年</button>
+      </span></h2>
+    <div class="hist" id="history"></div>
+    <div class="legend" id="legend"></div>
+    <div class="exp-row">
+      <button class="exp-btn" id="exportBtn">⬇️ 匯出 CSV 報表(可進一步統計分析)</button>
+      <span class="exp-hint">每天一列,含各類別與子分類分鐘數、四方向、番茄鐘、反思</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span id="storageNote">資料儲存在後端伺服器(data/store.json),透過 API 讀寫。</span>建議加入書籤,每天打開 check-in。<br>
+  <button class="reset-btn" id="clearToday">清除今日紀錄</button>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
