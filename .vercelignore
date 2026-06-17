@@ -1,0 +1,6 @@
+# 只部署「前端靜態檔 + api/」到 Vercel;以下為本機開發/文件檔,不需上線
+server.js
+dashboard.html
+data
+README.md
+DEPLOY.md
