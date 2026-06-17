@@ -340,19 +340,36 @@ function stackBars(sums, capMin){
     seg.style.height=Math.min(100,m/capMin*100)+"%"; seg.style.background=CATS[cat].color; bars.appendChild(seg); }});
   return bars;
 }
-// 滑鼠移上去顯示:當天各類別 時間(佔比) / 目標,並標記 ✅超前 / 未投入
-function histTooltip(sums, label, mult){
+// 自製浮動 tooltip:滑到長條即時顯示當天各類別 時間(佔比)/目標,標記 ✅超前 / 未投入
+function histTooltipHTML(sums, label, mult){
   const total=Object.values(sums).reduce((a,b)=>a+(b||0),0);
-  if(!total) return `${label} · 無紀錄`;
-  const lines=[`${label} · 總計 ${fmtHM(total)}`];
+  let rows="";
   Object.entries(CATS).forEach(([k,c])=>{
     const m=sums[k]||0;
     const tgt=Math.round(c.target*DAY_TARGET_MIN*mult);
-    const pct=Math.round(m/total*100);
-    const mark = m===0 ? "· 未投入" : (m>=tgt ? "· ✅超前" : "");
-    lines.push(`${c.code} ${c.name}：${fmtHM(m)}（${pct}%）/ 目標 ${fmtHM(tgt)} ${mark}`);
+    const pct=total?Math.round(m/total*100):0;
+    const mark = m===0 ? `<span class="ht-mark" style="color:var(--faint)">未投入</span>`
+               : (m>=tgt ? `<span class="ht-mark" style="color:var(--good)">✅超前</span>` : "");
+    rows+=`<div class="ht-row"><span class="dot" style="background:${c.color}"></span>`
+      +`<span>${c.code} ${c.name}</span>`
+      +`<span class="v">${fmtHM(m)}（${pct}%）/ ${fmtHM(tgt)}</span>${mark}</div>`;
   });
-  return lines.join("\n");
+  return `<div class="ht-title">${label} · 總計 ${total?fmtHM(total):"無紀錄"}</div>${rows}`;
+}
+let _histTip=null;
+function histTipEl(){ if(!_histTip){ _histTip=document.createElement("div"); _histTip.className="histtip";
+  document.body.appendChild(_histTip); } return _histTip; }
+function placeHistTip(t,e){
+  const pad=14, w=t.offsetWidth, h=t.offsetHeight;
+  let x=e.clientX+pad, y=e.clientY+pad;
+  if(x+w>window.innerWidth-8) x=e.clientX-w-pad;
+  if(y+h>window.innerHeight-8) y=e.clientY-h-pad;
+  t.style.left=Math.max(8,x)+"px"; t.style.top=Math.max(8,y)+"px";
+}
+function attachHistTip(el, html){
+  el.addEventListener("mouseenter", e=>{ const t=histTipEl(); t.innerHTML=html; t.classList.add("show"); placeHistTip(t,e); });
+  el.addEventListener("mousemove", e=>{ if(_histTip&&_histTip.classList.contains("show")) placeHistTip(_histTip,e); });
+  el.addEventListener("mouseleave", ()=>{ if(_histTip) _histTip.classList.remove("show"); });
 }
 function renderHistory(){
   const all=loadAll(); const wrap=document.getElementById("history"); wrap.innerHTML="";
@@ -376,7 +393,7 @@ function renderDaily(all,wrap,days){
     const col=document.createElement("div"); col.className="hcol";
     const wk=["日","一","二","三","四","五","六"][dt.getDay()];
     const bars=stackBars(sums, DAY_TARGET_MIN);
-    bars.title=histTooltip(sums, `${isToday?"今天 ":""}${dt.getMonth()+1}/${dt.getDate()}（${wk}）`, 1);
+    attachHistTip(bars, histTooltipHTML(sums, `${isToday?"今天 ":""}${dt.getMonth()+1}/${dt.getDate()}（${wk}）`, 1));
     col.appendChild(bars);
     const showDate = days<=14 || isToday || i%5===0;
     const lbl=document.createElement("div"); lbl.className="hlbl";
@@ -395,7 +412,7 @@ function renderWeekly(all,wrap){
     const mo=end.getMonth()+1; const showMo=(mo!==lastMonth); lastMonth=mo;
     const isThisWeek=(w===0);
     const bars=stackBars(sums, 7*DAY_TARGET_MIN);
-    bars.title=histTooltip(sums, `${isThisWeek?"本週":`${mo}/${end.getDate()} 當週`}`, 7);
+    attachHistTip(bars, histTooltipHTML(sums, `${isThisWeek?"本週":`${mo}/${end.getDate()} 當週`}`, 7));
     col.appendChild(bars);
     const lbl=document.createElement("div"); lbl.className="hlbl";
     lbl.innerHTML=`<b>${showMo?mo+"月":""}</b>${isThisWeek?"本週":""}`;
