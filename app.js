@@ -340,6 +340,20 @@ function stackBars(sums, capMin){
     seg.style.height=Math.min(100,m/capMin*100)+"%"; seg.style.background=CATS[cat].color; bars.appendChild(seg); }});
   return bars;
 }
+// 滑鼠移上去顯示:當天各類別 時間(佔比) / 目標,並標記 ✅超前 / 未投入
+function histTooltip(sums, label, mult){
+  const total=Object.values(sums).reduce((a,b)=>a+(b||0),0);
+  if(!total) return `${label} · 無紀錄`;
+  const lines=[`${label} · 總計 ${fmtHM(total)}`];
+  Object.entries(CATS).forEach(([k,c])=>{
+    const m=sums[k]||0;
+    const tgt=Math.round(c.target*DAY_TARGET_MIN*mult);
+    const pct=Math.round(m/total*100);
+    const mark = m===0 ? "· 未投入" : (m>=tgt ? "· ✅超前" : "");
+    lines.push(`${c.code} ${c.name}：${fmtHM(m)}（${pct}%）/ 目標 ${fmtHM(tgt)} ${mark}`);
+  });
+  return lines.join("\n");
+}
 function renderHistory(){
   const all=loadAll(); const wrap=document.getElementById("history"); wrap.innerHTML="";
   const tag=document.getElementById("histTag");
@@ -348,7 +362,11 @@ function renderHistory(){
   else { tag.textContent = histView===14?"每日投入(近兩週)":"每日投入(近一月)"; renderDaily(all,wrap,histView); }
   const lg=document.getElementById("legend"); lg.innerHTML="";
   Object.values(CATS).forEach(c=>{ const s=document.createElement("span");
-    s.innerHTML=`<span class="dot" style="background:${c.color}"></span>${c.code?c.code+' ':''}${c.name}`; lg.appendChild(s); });
+    s.innerHTML=`<span class="dot" style="background:${c.color}"></span>${c.code?c.code+' ':''}${c.name}`
+      +` <b style="color:var(--faint);font-weight:700">${Math.round(c.target*100)}%</b>`; lg.appendChild(s); });
+  const hint=document.createElement("span"); hint.style.color="var(--faint)";
+  hint.textContent="%=每日目標佔比 · 滑鼠移到長條看當天各類別時間、佔比與 ✅超前/未投入";
+  lg.appendChild(hint);
 }
 function renderDaily(all,wrap,days){
   for(let i=days-1;i>=0;i--){
@@ -356,7 +374,10 @@ function renderDaily(all,wrap,days){
     const d=all[keyOf(dt)]; const isToday=(i===0);
     const sums={}; Object.keys(CATS).forEach(c=>sums[c]=dayCatMins(d,c));
     const col=document.createElement("div"); col.className="hcol";
-    col.appendChild(stackBars(sums, DAY_TARGET_MIN));
+    const wk=["日","一","二","三","四","五","六"][dt.getDay()];
+    const bars=stackBars(sums, DAY_TARGET_MIN);
+    bars.title=histTooltip(sums, `${isToday?"今天 ":""}${dt.getMonth()+1}/${dt.getDate()}（${wk}）`, 1);
+    col.appendChild(bars);
     const showDate = days<=14 || isToday || i%5===0;
     const lbl=document.createElement("div"); lbl.className="hlbl";
     lbl.innerHTML=`<b>${isToday?'今天':showDate?(dt.getMonth()+1)+'/'+dt.getDate():''}</b>${days<=14?["日","一","二","三","四","五","六"][dt.getDay()]:""}`;
@@ -371,9 +392,11 @@ function renderWeekly(all,wrap){
     for(let dd=0;dd<7;dd++){ const dt=new Date(end); dt.setDate(end.getDate()-dd);
       const d=all[keyOf(dt)]; Object.keys(CATS).forEach(c=>sums[c]+=dayCatMins(d,c)); }
     const col=document.createElement("div"); col.className="hcol";
-    col.appendChild(stackBars(sums, 7*DAY_TARGET_MIN));
     const mo=end.getMonth()+1; const showMo=(mo!==lastMonth); lastMonth=mo;
     const isThisWeek=(w===0);
+    const bars=stackBars(sums, 7*DAY_TARGET_MIN);
+    bars.title=histTooltip(sums, `${isThisWeek?"本週":`${mo}/${end.getDate()} 當週`}`, 7);
+    col.appendChild(bars);
     const lbl=document.createElement("div"); lbl.className="hlbl";
     lbl.innerHTML=`<b>${showMo?mo+"月":""}</b>${isThisWeek?"本週":""}`;
     col.appendChild(lbl); wrap.appendChild(col);
