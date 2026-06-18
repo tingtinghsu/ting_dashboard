@@ -502,12 +502,39 @@ function refreshPomoMeta(){
   document.getElementById("todayPomo").textContent=d.pomos||0;
   document.getElementById("focusMin").textContent=d.focusMin||0;
 }
+/* ---- 番茄收成:每完成一顆 work,就長出一顆畫出來的番茄 ---- */
+function tomatoSVG(ghost){
+  // body + 高光 + 五瓣綠蒂(計算好的星形),純 SVG 手繪,跨平台一致
+  return `<svg viewBox="0 0 44 44" class="tom${ghost?' ghost':''}" aria-hidden="true">
+    <ellipse cx="22" cy="27" rx="14" ry="13" fill="#d75c43"/>
+    <ellipse cx="16.5" cy="22" rx="4.6" ry="3" fill="#f0a18c" opacity=".8"/>
+    <path d="M22,5 L24.2,10.9 L30.6,11.2 L25.6,15.2 L27.3,21.3 L22,17.8 L16.7,21.3 L18.4,15.2 L13.4,11.2 L19.8,10.9 Z" fill="#7fa07e"/>
+    <rect x="20.7" y="3.5" width="2.6" height="4.5" rx="1.3" fill="#6c8e6b"/>
+  </svg>`;
+}
+let lastHarvestCount=0;
+function renderHarvest(animateNew){
+  const wrap=document.getElementById("pomoHarvest"); if(!wrap) return;
+  const n=(todayData().d.pomos)||0;
+  if(n===0){
+    wrap.innerHTML=`<div class="harvest-empty">${tomatoSVG(true)}<span>完成第一顆番茄,這裡就會長出 🍅</span></div>`;
+    lastHarvestCount=0; return;
+  }
+  let cells="";
+  for(let i=0;i<n;i++){
+    const isNew = animateNew && i===n-1 && n>lastHarvestCount;
+    cells+=`<span class="tom-cell${isNew?' pop':''}">${tomatoSVG()}</span>`;
+  }
+  wrap.innerHTML=`<div class="harvest-head">今日番茄收成 · <b>${n}</b> 顆</div>
+    <div class="harvest-grid">${cells}</div>`;
+  lastHarvestCount=n;
+}
 function phaseDone(){
   const cur=CYCLE[pomoIdx%CYCLE.length];
   beep();
   if(cur.phase==="work"){
     const t=todayData(); t.d.pomos=(t.d.pomos||0)+1; t.d.focusMin=(t.d.focusMin||0)+cur.min;
-    commit(t.d); refreshPomoMeta(); renderStreak();
+    commit(t.d); refreshPomoMeta(); renderHarvest(true); renderStreak();
   }
   pomoIdx++;
   remaining=CYCLE[pomoIdx%CYCLE.length].min*60;
@@ -578,7 +605,7 @@ function updateStorageNote(){
 }
 function initApp(){
   initHeader(); renderCountdown(); renderTimeline(); renderBudget(); renderDirs();
-  renderStreak(); renderHistory(); refreshPomoMeta();
+  renderStreak(); renderHistory(); refreshPomoMeta(); renderHarvest(false);
   pomoLabel(); drawRing(); updateStorageNote();
 }
 // bootstrap: load all days from backend, then render
